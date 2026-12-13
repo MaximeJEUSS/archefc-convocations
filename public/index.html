@@ -17,13 +17,18 @@
         for (const c of convocations) {
           const h2 = document.createElement("h2");
           h2.textContent = c.team;
+          const date = document.createElement("p");
+          const d = new Date(String(c.begin_at).replace(" ", "T"));
+          date.textContent = isNaN(d)
+            ? c.begin_at
+            : d.toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
           const ul = document.createElement("ul");
           for (const name of c.players) {
             const li = document.createElement("li");
             li.textContent = name;
             ul.appendChild(li);
           }
-          list.append(h2, ul);
+          list.append(h2, date, ul);
         }
       })
       .catch((err) => {
