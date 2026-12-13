@@ -86,10 +86,16 @@ const events = await fetchEvents(token);
 events.sort((a, b) => String(a.begin_at).localeCompare(String(b.begin_at)));
 
 const convocations = [];
+const roles = new Map();
 for (const e of events) {
   const { event, convoked_players = [] } = await fetchConvocation(token, e.id);
   const ev = event || e;
   if (!ev.is_match || !convoked_players.length || !String(ev.title || "").includes(" - ")) continue;
+  for (const p of convoked_players) {
+    const r = p.event_role;
+    const key = r ? `${r.code} | ${r.name}` : "aucun";
+    roles.set(key, (roles.get(key) || 0) + 1);
+  }
   convocations.push({
     id: e.id,
     team: teamName(event || e),
@@ -102,6 +108,8 @@ for (const e of events) {
 convocations.sort((a, b) =>
   a.team.localeCompare(b.team, "fr", { numeric: true, sensitivity: "base" }) || String(a.begin_at).localeCompare(String(b.begin_at))
 );
+
+console.log("Rôles des convoqués :", Object.fromEntries(roles));
 
 await mkdir("public", { recursive: true });
 await writeFile(
