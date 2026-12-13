@@ -75,8 +75,11 @@ const teamName = (e) => {
   const sides = String(e.title || "").split(" - ").map((s) => s.trim());
   return (group && sides.find((s) => s.toLowerCase().startsWith(group))) || e.title || `Événement #${e.id}`;
 };
+const firstName = (s) =>
+  String(s || "").trim().toLocaleLowerCase("fr-FR").replace(/(^|[\s-])(\p{L})/gu, (_, sep, l) => sep + l.toLocaleUpperCase("fr-FR"));
+const lastName = (s) => String(s || "").trim().toLocaleUpperCase("fr-FR");
 const playerName = (p) =>
-  [p.first_name, p.last_name].filter(Boolean).join(" ") || p.nickname || p.full_name || `Joueur #${p.id}`;
+  [firstName(p.first_name), lastName(p.last_name)].filter(Boolean).join(" ") || p.nickname || p.full_name || `Joueur #${p.id}`;
 
 const token = await login();
 const events = await fetchEvents(token);
