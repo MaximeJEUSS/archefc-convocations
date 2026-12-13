@@ -4,7 +4,11 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "0 */3 * * *"
+    # Vendredi soir minuit (samedi 00:00) et samedi 08:00, heure de Paris
+    - cron: "0 0 * * 6"
+      timezone: "Europe/Paris"
+    - cron: "0 8 * * 6"
+      timezone: "Europe/Paris"
   workflow_dispatch:
 
 permissions:

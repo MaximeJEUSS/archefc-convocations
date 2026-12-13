@@ -81,35 +81,31 @@ const lastName = (s) => String(s || "").trim().toLocaleUpperCase("fr-FR");
 const playerName = (p) =>
   [firstName(p.first_name), lastName(p.last_name)].filter(Boolean).join(" ") || p.nickname || p.full_name || `Joueur #${p.id}`;
 
+// event_role.code : 1 = Staff, 2 = Joueurs
+const PLAYER_ROLE = 2;
+
 const token = await login();
 const events = await fetchEvents(token);
 events.sort((a, b) => String(a.begin_at).localeCompare(String(b.begin_at)));
 
 const convocations = [];
-const roles = new Map();
 for (const e of events) {
   const { event, convoked_players = [] } = await fetchConvocation(token, e.id);
   const ev = event || e;
-  if (!ev.is_match || !convoked_players.length || !String(ev.title || "").includes(" - ")) continue;
-  for (const p of convoked_players) {
-    const r = p.event_role;
-    const key = r ? `${r.code} | ${r.name}` : "aucun";
-    roles.set(key, (roles.get(key) || 0) + 1);
-  }
+  const players = convoked_players.filter((p) => !p.event_role || p.event_role.code === PLAYER_ROLE);
+  if (!ev.is_match || !players.length || !String(ev.title || "").includes(" - ")) continue;
   convocations.push({
     id: e.id,
     team: teamName(event || e),
     title: (event || e).title,
     begin_at: (event || e).begin_at,
-    players: convoked_players.map(playerName),
+    players: players.map(playerName),
   });
 }
 
 convocations.sort((a, b) =>
   a.team.localeCompare(b.team, "fr", { numeric: true, sensitivity: "base" }) || String(a.begin_at).localeCompare(String(b.begin_at))
 );
-
-console.log("Rôles des convoqués :", Object.fromEntries(roles));
 
 await mkdir("public", { recursive: true });
 await writeFile(
