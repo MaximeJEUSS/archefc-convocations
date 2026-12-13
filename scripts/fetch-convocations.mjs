@@ -60,12 +60,40 @@ async function fetchEvents(token) {
   return events;
 }
 
+async function fetchConvocation(token, id) {
+  const params = new URLSearchParams({ eventable_type: "App\\Models\\Event", eventable_id: String(id) });
+  const res = await fetch(`${API}/api/events/v2/find?${params}`, {
+    headers: { ...baseHeaders, Authorization: `Bearer ${token}` },
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(`Find ${id} échoué (${res.status}): ${JSON.stringify(json)}`);
+  return json;
+}
+
+const teamName = (e) => e.group?.name || e.title || `Événement #${e.id}`;
+const playerName = (p) =>
+  [p.first_name, p.last_name].filter(Boolean).join(" ") || p.nickname || p.full_name || `Joueur #${p.id}`;
+
 const token = await login();
 const events = await fetchEvents(token);
 events.sort((a, b) => String(a.begin_at).localeCompare(String(b.begin_at)));
+
+const convocations = [];
+for (const e of events) {
+  const { event, convoked_players = [] } = await fetchConvocation(token, e.id);
+  if (!convoked_players.length) continue;
+  convocations.push({
+    id: e.id,
+    team: teamName(event || e),
+    title: (event || e).title,
+    begin_at: (event || e).begin_at,
+    players: convoked_players.map(playerName),
+  });
+}
+
 await mkdir("public", { recursive: true });
 await writeFile(
   "public/convocations.json",
-  JSON.stringify({ generated_at: new Date().toISOString(), events }, null, 2)
+  JSON.stringify({ generated_at: new Date().toISOString(), convocations }, null, 2)
 );
-console.log(`${events.length} événements écrits dans public/convocations.json`);
+console.log(`${convocations.length} convocations écrites dans public/convocations.json`);

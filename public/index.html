@@ -6,40 +6,28 @@
 </head>
 <body>
   <h1>Convocations</h1>
-  <p id="info">Chargement...</p>
-  <ul id="list"></ul>
+  <div id="list">Chargement...</div>
 
   <script>
     fetch("convocations.json")
       .then((r) => r.json())
-      .then(({ generated_at, events }) => {
-        document.getElementById("info").textContent =
-          `Mis à jour le ${new Date(generated_at).toLocaleString("fr-FR")} - ${events.length} événement(s)`;
+      .then(({ convocations }) => {
         const list = document.getElementById("list");
-        for (const e of events) {
-          const li = document.createElement("li");
-          const fmt = (d) => (d ? new Date(d).toLocaleString("fr-FR") : "");
-          const loc = e.location && typeof e.location === "object"
-            ? e.location.name || e.location.address || ""
-            : e.location || "";
-          li.textContent = [
-            fmt(e.begin_at),
-            e.title || `Événement #${e.id}`,
-            e.meet_at ? `RDV ${fmt(e.meet_at)}` : "",
-            loc,
-            e.canceled_at ? "(ANNULÉ)" : "",
-          ].filter(Boolean).join(" - ");
-          const details = document.createElement("details");
-          details.innerHTML = "<summary>Détails</summary>";
-          const pre = document.createElement("pre");
-          pre.textContent = JSON.stringify(e, null, 2);
-          details.appendChild(pre);
-          li.appendChild(details);
-          list.appendChild(li);
+        list.textContent = convocations.length ? "" : "Aucune convocation.";
+        for (const c of convocations) {
+          const h2 = document.createElement("h2");
+          h2.textContent = c.team;
+          const ul = document.createElement("ul");
+          for (const name of c.players) {
+            const li = document.createElement("li");
+            li.textContent = name;
+            ul.appendChild(li);
+          }
+          list.append(h2, ul);
         }
       })
       .catch((err) => {
-        document.getElementById("info").textContent = "Erreur : " + err;
+        document.getElementById("list").textContent = "Erreur : " + err;
       });
   </script>
 </body>
