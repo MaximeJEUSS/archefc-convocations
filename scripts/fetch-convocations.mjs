@@ -42,7 +42,6 @@ async function fetchEvents(token) {
     const params = new URLSearchParams({
       start_at: fmt(start),
       end_at: fmt(end),
-      per_page: "50",
       page: String(page),
       web_calendar: "0",
     });
