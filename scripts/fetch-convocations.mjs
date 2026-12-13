@@ -70,7 +70,11 @@ async function fetchConvocation(token, id) {
   return json;
 }
 
-const teamName = (e) => e.group?.name || e.title || `Événement #${e.id}`;
+const teamName = (e) => {
+  const group = (e.group?.name || "").toLowerCase();
+  const sides = String(e.title || "").split(" - ").map((s) => s.trim());
+  return (group && sides.find((s) => s.toLowerCase().startsWith(group))) || e.title || `Événement #${e.id}`;
+};
 const playerName = (p) =>
   [p.first_name, p.last_name].filter(Boolean).join(" ") || p.nickname || p.full_name || `Joueur #${p.id}`;
 
@@ -81,7 +85,7 @@ events.sort((a, b) => String(a.begin_at).localeCompare(String(b.begin_at)));
 const convocations = [];
 for (const e of events) {
   const { event, convoked_players = [] } = await fetchConvocation(token, e.id);
-  if (!convoked_players.length) continue;
+  if (!(event || e).is_match || !convoked_players.length) continue;
   convocations.push({
     id: e.id,
     team: teamName(event || e),
