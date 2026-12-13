@@ -88,7 +88,8 @@ events.sort((a, b) => String(a.begin_at).localeCompare(String(b.begin_at)));
 const convocations = [];
 for (const e of events) {
   const { event, convoked_players = [] } = await fetchConvocation(token, e.id);
-  if (!(event || e).is_match || !convoked_players.length) continue;
+  const ev = event || e;
+  if (!ev.is_match || !convoked_players.length || !String(ev.title || "").includes(" - ")) continue;
   convocations.push({
     id: e.id,
     team: teamName(event || e),
@@ -97,6 +98,10 @@ for (const e of events) {
     players: convoked_players.map(playerName),
   });
 }
+
+convocations.sort((a, b) =>
+  a.team.localeCompare(b.team, "fr", { numeric: true, sensitivity: "base" }) || String(a.begin_at).localeCompare(String(b.begin_at))
+);
 
 await mkdir("public", { recursive: true });
 await writeFile(
