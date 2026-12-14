@@ -5,6 +5,8 @@ const API = process.env.SPORTCORICO_API || "https://api.sportcorico.com";
 const { SPORTCORICO_EMAIL, SPORTCORICO_PASSWORD } = process.env;
 const DAYS_AHEAD = Number(process.env.DAYS_AHEAD || 30);
 const DAYS_BACK = Number(process.env.DAYS_BACK || 21);
+const PREVIOUS_URL =
+  process.env.PREVIOUS_URL || "https://maximejeuss.github.io/archefc-convocations/convocations.json";
 
 if (!SPORTCORICO_EMAIL || !SPORTCORICO_PASSWORD) {
   console.error("SPORTCORICO_EMAIL et SPORTCORICO_PASSWORD sont requis");
@@ -116,6 +118,24 @@ const selected = [...byTeam.values()].map((list) => {
   list.sort((a, b) => String(a.begin_at).localeCompare(String(b.begin_at)));
   return list.find((c) => String(c.begin_at).slice(0, 10) >= today) || list[list.length - 1];
 });
+// Équipes sans convocation récente : on garde la dernière carte déjà publiée, sans limite de date.
+try {
+  const res = await fetch(`${PREVIOUS_URL}?t=${Date.now()}`, { cache: "no-store" });
+  if (res.ok) {
+    const previous = (await res.json()).convocations || [];
+    const teams = new Set(selected.map((c) => c.team));
+    for (const c of previous) {
+      if (c?.team && !teams.has(c.team)) {
+        selected.push(c);
+        teams.add(c.team);
+      }
+    }
+  } else {
+    console.warn(`Version publiée indisponible (${res.status})`);
+  }
+} catch (err) {
+  console.warn(`Version publiée illisible : ${err.message}`);
+}
 selected.sort((a, b) => a.team.localeCompare(b.team, "fr", { numeric: true, sensitivity: "base" }));
 
 await mkdir("public", { recursive: true });
