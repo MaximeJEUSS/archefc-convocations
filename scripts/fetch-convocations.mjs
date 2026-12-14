@@ -4,6 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 const API = process.env.SPORTCORICO_API || "https://api.sportcorico.com";
 const { SPORTCORICO_EMAIL, SPORTCORICO_PASSWORD } = process.env;
 const DAYS_AHEAD = Number(process.env.DAYS_AHEAD || 30);
+const DAYS_BACK = Number(process.env.DAYS_BACK || 21);
 
 if (!SPORTCORICO_EMAIL || !SPORTCORICO_PASSWORD) {
   console.error("SPORTCORICO_EMAIL et SPORTCORICO_PASSWORD sont requis");
@@ -35,7 +36,7 @@ async function login() {
 
 async function fetchEvents(token) {
   const fmt = (d) => d.toISOString().slice(0, 10);
-  const start = new Date();
+  const start = new Date(Date.now() - DAYS_BACK * 86400000);
   const end = new Date(Date.now() + DAYS_AHEAD * 86400000);
   const events = [];
   for (let page = 1; ; page++) {
@@ -103,13 +104,23 @@ for (const e of events) {
   });
 }
 
-convocations.sort((a, b) =>
-  a.team.localeCompare(b.team, "fr", { numeric: true, sensitivity: "base" }) || String(a.begin_at).localeCompare(String(b.begin_at))
-);
+// Par équipe : prochain match convoqué, sinon la dernière convocation passée.
+const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date());
+const byTeam = new Map();
+for (const c of convocations) {
+  const list = byTeam.get(c.team) || [];
+  list.push(c);
+  byTeam.set(c.team, list);
+}
+const selected = [...byTeam.values()].map((list) => {
+  list.sort((a, b) => String(a.begin_at).localeCompare(String(b.begin_at)));
+  return list.find((c) => String(c.begin_at).slice(0, 10) >= today) || list[list.length - 1];
+});
+selected.sort((a, b) => a.team.localeCompare(b.team, "fr", { numeric: true, sensitivity: "base" }));
 
 await mkdir("public", { recursive: true });
 await writeFile(
   "public/convocations.json",
-  JSON.stringify({ generated_at: new Date().toISOString(), convocations }, null, 2)
+  JSON.stringify({ generated_at: new Date().toISOString(), convocations: selected }, null, 2)
 );
-console.log(`${convocations.length} convocations écrites dans public/convocations.json`);
+console.log(`${selected.length} convocations écrites dans public/convocations.json`);
